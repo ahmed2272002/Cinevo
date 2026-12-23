@@ -18,9 +18,12 @@ export default function LoginButton() {
         throw new Error("Failed to create TMDB request token");
       }
 
+      const baseURL = window.location.origin;
+
+
       const callbackURL = encodeURIComponent(
-        "http://localhost:3000/callback"
-    );
+  `${baseURL}/callback`
+);
 
       const authURL = `https://www.themoviedb.org/authenticate/${response.request_token}?redirect_to=${callbackURL}`;
 
