@@ -1,69 +1,73 @@
-import Image from "next/image";
+import BodyHome from '@/components/Home/BodyHome'
+import HeroHome from '@/components/Home/HeroHome'
+import { getPopularTvShows, getTopRated, getTrending, getUpcomingMovies } from '@/services/home.services'
+import getMovies from '@/services/movies.services'
+import { AllMoviesIF, MoviesIf } from '@/Types/movies.type'
+import { PopularTvShowIF } from '@/Types/PopularTvShow.type'
+import { top10IF } from '@/Types/top10.type'
+import { TrendIF } from '@/Types/trending.type'
+import { upComingMoviesIF } from '@/Types/upComingMovies.type'
+import { cookies } from "next/headers";
+import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 
-export default function Home() {
+export const metadata: Metadata = {
+  ...pageMetadata("Home", "Discover movies, TV shows, and anime on Cinevo. Explore titles, trailers, and where to watch."),
+};
+
+export default async function Home() {
+
+   const cookieStore = await cookies();
+  const region = cookieStore.get("cinevo_country")?.value || "US";
+   const moviesEnabled = cookieStore.get("cinevo_movies")?.value !== "false";
+   const tvShowsEnabled = cookieStore.get("cinevo_tv_shows")?.value !== "false";
+   const animeEnabled = cookieStore.get("cinevo_anime")?.value !== "false";
+  console.log("Selected TMDB Region:", region);
+
+  const [response, top10, trending, UpcomingMovies, popularTvShow]: [
+    AllMoviesIF | null,
+    Awaited<ReturnType<typeof getTopRated>>,
+    Awaited<ReturnType<typeof getTrending>>,
+    Awaited<ReturnType<typeof getUpcomingMovies>>,
+    Awaited<ReturnType<typeof getPopularTvShows>>
+  ] = await Promise.all([
+    moviesEnabled ? getMovies(1, undefined, region) : Promise.resolve(null),
+    moviesEnabled ? getTopRated() : Promise.resolve({ results: [] }),
+    getTrending(),
+    moviesEnabled ? getUpcomingMovies() : Promise.resolve({ results: [] }),
+    tvShowsEnabled ? getPopularTvShows() : Promise.resolve({ results: [] }),
+  ]);
+
+  const HeroMovies: MoviesIf[] = response ? response.results.slice(0, 3) : [];
+
+  const resTop10 : top10IF[] = top10.results.slice(0 , 10)
+
+  const resTrending : TrendIF[] = trending.results.filter((trend: TrendIF) =>
+    (moviesEnabled || trend.media_type !== "movie") &&
+    (
+      tvShowsEnabled ||
+      trend.media_type !== "tv" ||
+      (
+        trend.original_language === "ja" &&
+        trend.genre_ids?.includes(16)
+      )
+    ) &&
+    (
+      animeEnabled ||
+      trend.original_language !== "ja" ||
+      !trend.genre_ids?.includes(16)
+    )
+  )
+
+  const resUpcomingMovies : upComingMoviesIF[] = UpcomingMovies.results
+
+  const resPopularTvShow : PopularTvShowIF[] = popularTvShow.results
+
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    <>
+    <HeroHome movies={HeroMovies}></HeroHome>
+    <BodyHome resTop10 = {resTop10} resTrending ={resTrending} resUpcomingMovies = {resUpcomingMovies} resPopularTvShow={resPopularTvShow}></BodyHome>
+    </>
+  )
 }

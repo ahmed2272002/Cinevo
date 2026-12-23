@@ -1,0 +1,22 @@
+export type LicensedWatchSource = {
+  id: string;
+  mediaType: "movie" | "tv";
+  tmdbId: number;
+  season?: number;
+  episode?: number;
+  originalTitle: string;
+  releaseYear: number;
+  runtimeMinutes?: number;
+  externalId: string;
+  playbackUrl: string;
+  mimeType: "video/webm" | "video/mp4" | "video/ogg";
+  license: "CC BY 3.0";
+  rightsStatus: "verified" | "unverified";
+  attribution: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  rightsEvidenceUrl: string;
+  allowedCountries: "worldwide" | string[];
+  verifiedOn: string;
+  ownership: "cinevo" | "third-party";
+};
